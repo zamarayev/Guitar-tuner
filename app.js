@@ -25,23 +25,33 @@ $('#vol').oninput=e=>{if(mg)mg.gain.value=+e.target.value};
 $('#all').onclick=()=>seq(st.cur.s.map(s=>s.f));
 $('#play').onclick=()=>{if(hold){hold.stop();hold=null}else{if(st.sel<0)st.sel=0;hold=tone(st.cur.s[st.sel].f)}rStr()};
 // ---------- детектор высоты тона (YIN) ----------
-function yin(b,fs){const W=b.length>>1,tmax=Math.min(W-1,Math.floor(fs/55)),tmin=Math.max(2,Math.floor(fs/1100)),d=new Float32Array(tmax+2);
+function amp(b,fs,f){let c=0,s=0;const w=2*Math.PI*f/fs,n=b.length;for(let i=0;i<n;i+=2){const h=.5-.5*Math.cos(2*Math.PI*i/n),x=b[i]*h;c+=x*Math.cos(w*i);s+=x*Math.sin(w*i)}return Math.hypot(c,s)}
+// автоопределение струны: кандидаты в узких окнах ±2.7 полутона; берём самую низкую, у которой в спектре есть реальный пик (отсекает ошибки на обертонах)
+function pickStr(b,fs,T){const cs=[];for(let i=0;i<T.length;i++){const r=yin(b,fs,T[i].f/1.155,T[i].f*1.155);if(r&&r.c>.85){r.i=i;r.a=amp(b,fs,r.f);cs.push(r)}}
+ const mx=Math.max(0,...cs.map(r=>r.a));return cs.find(r=>r.a>.05*mx&&r.a>2.5*Math.max(amp(b,fs,r.f*1.13),amp(b,fs,r.f*.87)))||null}
+function yin(b,fs,lo,hi){lo=lo||55;hi=hi||1100;const W=b.length>>1,tmax=Math.min(W-1,Math.floor(fs/lo)),tmin=Math.max(2,Math.floor(fs/hi)),d=new Float32Array(tmax+2);
  for(let k=1;k<=tmax;k++){let s=0;for(let j=0;j<W;j+=2){const x=b[j]-b[j+k];s+=x*x}d[k]=s}
  let run=0;d[0]=1;for(let k=1;k<=tmax;k++){run+=d[k];d[k]=run?d[k]*k/run:1}
  let k=tmin;while(k<tmax){if(d[k]<.12){while(k+1<tmax&&d[k+1]<d[k])k++;break}k++}
  if(k>=tmax)return null;const a=d[k-1],c=d[k+1],m=d[k],den=a+c-2*m,sh=den?(a-c)/(2*den):0;return{f:fs/(k+sh),c:1-m}}
-let hist=[],miss=0,cur={f:0,ok:false},lv=0,capt=null,listen=false,act=null,pend=null,cnt=0,notes={},pick=0,sg=[];
+let lockI=-1,sm=0,curTab='tuner',hist=[],miss=0,cur={f:0,ok:false},lv=0,capt=null,listen=false,act=null,pend=null,cnt=0,notes={},pick=0,sg=[];
 function tick(){an.getFloatTimeDomainData(buf);let r=0;for(let i=0;i<buf.length;i++)r+=buf[i]*buf[i];lv=Math.sqrt(r/buf.length);
- const y=lv>.006?yin(buf,ac.sampleRate):null;
+ const fs=ac.sampleRate,T=st.cur.s;let y=null;
+ if(lv>.006){
+  if(st.sel>=0){const f0=T[st.sel].f;y=yin(buf,fs,f0/1.5,f0*1.5)}
+  else if(curTab!=='tuner'||st.chrom)y=yin(buf,fs);
+  else if(lockI>=0){const f0=T[lockI].f;y=yin(buf,fs,f0/1.41,f0*1.41)}
+  else y=pickStr(buf,fs,T);
+  if(y&&y.i!=null&&y.c>.85)lockI=y.i}
  if(y&&y.c>.85){miss=0;hist.push(y.f);if(hist.length>7)hist.shift()}else if(++miss>4)hist=[];
- cur.ok=false;if(hist.length>=5){const m=med(hist);if(hist.filter(f=>Math.abs(1200*Math.log2(f/m))<25).length/hist.length>=.8){cur.f=m;cur.ok=true}}
- if(miss>8)cur.f=0;stable();render()}
+ cur.ok=false;if(hist.length>=5){const m=med(hist);if(hist.filter(f=>Math.abs(1200*Math.log2(f/m))<25).length/hist.length>=.8){cur.f=sm&&Math.abs(1200*Math.log2(m/sm))<30?sm*Math.pow(m/sm,.4):m;sm=cur.f;cur.ok=true}}
+ if(miss>8){cur.f=0;sm=0;lockI=-1}stable();render()}
 function stable(){if(!cur.ok){if(miss>8){act=null;pend=null;cnt=0}return}
  if(capt){capt.push(cur.f);if(capt.length>=8){st.cand=med(capt);capt=null;rMan()}}
  if(listen){const m=Math.round(69+12*Math.log2(cur.f/st.a4));if(m!==act){if(m===pend){if(++cnt>=6){act=m;addNote(m,1200*Math.log2(cur.f/mf(m)))}}else{pend=m;cnt=1}}}}
 async function startMic(){try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'x'};AC();await ac.resume();
  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
- const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=4096;src.connect(an);buf=new Float32Array(4096);
+ const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=8192;src.connect(an);buf=new Float32Array(8192);
  timer=setInterval(tick,50);micOn=true;toast(t('m_on'))}catch(e){micOn=false;toast(t(e.name==='NotAllowedError'?'m_denied':e.name==='NotFoundError'?'m_none':'m_err'))}rMic()}
 function stopMic(){clearInterval(timer);stream&&stream.getTracks().forEach(x=>x.stop());stream=null;micOn=false;cur.f=0;rMic();render()}
 $('#mic').onclick=()=>micOn?stopMic():startMic();
@@ -52,7 +62,7 @@ const rMic=()=>{$('#mic').textContent=t(micOn?'mic1':'mic0');$('#mic').className
 function render(){const T=st.cur.s,f=cur.f,d=$('#disp');
  $('#qb').style.width=Math.min(100,lv*1500)+'%';$('#qb').className=cur.ok?'ok':'';
  if(!f){$('#note').textContent='–';$('#hz').textContent='– Hz';$('#hint').textContent=micOn?'':t('m_off');d.className='disp';$('#needle').style.left='50%';return}
- let tg;if(st.chrom){const m=Math.round(69+12*Math.log2(f/st.a4));tg={n:mn(m),f:mf(m)}}else if(st.sel>=0)tg=T[st.sel];else tg=T.reduce((a,b)=>Math.abs(Math.log(f/b.f))<Math.abs(Math.log(f/a.f))?b:a);
+ let tg;if(st.chrom){const m=Math.round(69+12*Math.log2(f/st.a4));tg={n:mn(m),f:mf(m)}}else if(st.sel>=0)tg=T[st.sel];else tg=lockI>=0&&T[lockI]?T[lockI]:T.reduce((a,b)=>Math.abs(Math.log(f/b.f))<Math.abs(Math.log(f/a.f))?b:a);
  const c=1200*Math.log2(f/tg.f),k=Math.abs(c)<=5?'g':c<0?'lo':'hi';d.className='disp '+k;
  $('#note').textContent=tg.n;$('#hz').textContent=f.toFixed(2)+' Hz → '+tg.f.toFixed(2)+' Hz';
  $('#hint').textContent=(c>0?'+':'')+c.toFixed(1)+' ¢  '+(k==='g'?'✓ настроено':k==='lo'?'↑ ниже, подтяните':'↓ выше, ослабьте');
@@ -113,7 +123,7 @@ $('#tsv').onclick=()=>{const n=$('#tn').value.trim()||st.cur.n;st.tunings.push(J
 $('#saved').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k,u=st.tunings[k];
  if(b.dataset.a==='ld')setT(JSON.parse(JSON.stringify(u)));else if(b.dataset.a==='rn'){const n=prompt('Новое название',u.n);if(n){u.n=n;save();rSet()}}else if(confirm('Удалить «'+u.n+'»?')){st.tunings.splice(k,1);save();rSet()}};
 $('#ln').onchange=e=>{st.launch=e.target.value;save()};
-function tab(n){$$('.pan').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));if(n==='manual')rMan()}
+function tab(n){curTab=n;$$('.pan').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));if(n==='manual')rMan()}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');b&&tab(b.dataset.t)};
 rMic();rStr();rSet();render();tab(st.launch);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

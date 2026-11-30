@@ -1,14 +1,14 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],S0=[40,45,50,55,59,64];
 // i18n: добавьте L.uk / L.en и поменяйте lang
-const L={ru:{title:'Универсальный тюнер',all:'Все струны',tn:'Тюнер',sm:'Подбор',mn:'Опорная',se:'Настройки',chrom:'Хроматический режим',rstd:'Стандартный строй',reset:'Сбросить',cap:'🎧 Определить частоту',ok:'✓ Применить',ivs:'Интервалы (полутоны)',strn:'Струны (имя, Гц)',sv:'Сохранить строй',ln:'Режим при запуске',
+const L={ru:{title:'Универсальный тюнер',all:'Все струны',tn:'Тюнер',nt:'Нота',sm:'Подбор',mn:'Опорная',se:'⚙',nfz:'⏸ Зафиксировать',nrs:'▶ Продолжить',nply:'▶ Сыграть ноту',nclr:'Очистить историю',nth:'Играйте любой звук — приложение покажет ближайшую ноту, частоту и отклонение в центах. Последние ноты сохраняются ниже, тап по ноте — прослушать.',chrom:'Хроматический режим',rstd:'Стандартный строй',reset:'Сбросить',cap:'🎧 Определить частоту',ok:'✓ Применить',ivs:'Интервалы (полутоны)',strn:'Струны (имя, Гц)',sv:'Сохранить строй',ln:'Режим при запуске',
 tnh:'Тапните струну — она станет целью и прозвучит. Без выбора цель определяется автоматически.',smh:'Включите микрофон и сыграйте по одной ноте на другом инструменте. Нужно минимум 4–5 разных нот.',mnh:'Выберите в ряду струн опорную, сыграйте её ноту на другом инструменте, нажмите «Определить».',
 play:'▶ Звук',stop:'■ Стоп',mic0:'🎤 Включить',mic1:'🎤 Включён',m_denied:'Доступ к микрофону запрещён. Разрешите его в настройках сайта.',m_none:'Микрофон не найден.',m_err:'Ошибка аудио: нужен HTTPS/localhost и поддержка браузера.',m_on:'Играйте ноту…',m_off:'Включите микрофон'}};
-const lang='ru',t=k=>L[lang][k]||k;$$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+const VER='1.1',lang='ru',t=k=>L[lang][k]||k;$$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
 // ---------- состояние ----------
 let D={};try{D=JSON.parse(localStorage.getItem('gt')||'{}')||{}}catch(e){D={}}
 const okT=u=>u&&typeof u.n==='string'&&Array.isArray(u.s)&&u.s.length>0&&u.s.length<=12&&u.s.every(s=>s&&typeof s.n==='string'&&Number.isFinite(s.f)&&s.f>20&&s.f<2000&&(s.m==null||Number.isFinite(s.m)));
-D={a4:Number.isFinite(D.a4)&&D.a4>=400&&D.a4<=480?D.a4:440,tunings:Array.isArray(D.tunings)?D.tunings.filter(okT):[],launch:['tuner','smart','manual'].includes(D.launch)?D.launch:'tuner',cur:okT(D.cur)?D.cur:null};
+D={a4:Number.isFinite(D.a4)&&D.a4>=400&&D.a4<=480?D.a4:440,tunings:Array.isArray(D.tunings)?D.tunings.filter(okT):[],launch:['tuner','note','smart','manual'].includes(D.launch)?D.launch:'tuner',cur:okT(D.cur)?D.cur:null};
 const st={a4:D.a4||440,tunings:D.tunings||[],launch:D.launch||'tuner',cur:D.cur||null,sel:-1,chrom:false,cand:0};
 const mf=m=>st.a4*2**((m-69)/12),mn=m=>NN[((m%12)+12)%12]+(Math.floor(m/12)-1),fix=u=>u.s.forEach(s=>{if(s.m!=null)s.f=mf(s.m)});
 const stdT=()=>({n:'Стандартный',s:S0.map(m=>({n:mn(m),f:mf(m),m}))});
@@ -34,19 +34,20 @@ function yin(b,fs,lo,hi){lo=lo||55;hi=hi||1100;const W=b.length>>1,tmax=Math.min
  let run=0;d[0]=1;for(let k=1;k<=tmax;k++){run+=d[k];d[k]=run?d[k]*k/run:1}
  let k=tmin;while(k<tmax){if(d[k]<.12){while(k+1<tmax&&d[k+1]<d[k])k++;break}k++}
  if(k>=tmax)return null;const a=d[k-1],c=d[k+1],m=d[k],den=a+c-2*m,sh=den?(a-c)/(2*den):0;return{f:fs/(k+sh),c:1-m}}
-let lockI=-1,sm=0,curTab='tuner',hist=[],miss=0,cur={f:0,ok:false},lv=0,capt=null,listen=false,act=null,pend=null,cnt=0,notes={},pick=0,sg=[];
+let frozen=false,fzF=0,nh=[],nAct=null,nPend=null,nCnt=0,lockI=-1,sm=0,curTab='tuner',hist=[],miss=0,cur={f:0,ok:false},lv=0,capt=null,listen=false,act=null,pend=null,cnt=0,notes={},pick=0,sg=[];
 function tick(){an.getFloatTimeDomainData(buf);let r=0;for(let i=0;i<buf.length;i++)r+=buf[i]*buf[i];lv=Math.sqrt(r/buf.length);
  const fs=ac.sampleRate,T=st.cur.s;let y=null;
  if(lv>.006){
-  if(st.sel>=0){const f0=T[st.sel].f;y=yin(buf,fs,f0/1.5,f0*1.5)}
+  if(curTab==='note')y=yin(buf,fs);
+  else if(st.sel>=0){const f0=T[st.sel].f;y=yin(buf,fs,f0/1.5,f0*1.5)}
   else if(curTab!=='tuner'||st.chrom)y=yin(buf,fs);
   else if(lockI>=0){const f0=T[lockI].f;y=yin(buf,fs,f0/1.41,f0*1.41)}
   else y=pickStr(buf,fs,T);
   if(y&&y.i!=null&&y.c>.85)lockI=y.i}
  if(y&&y.c>.85){miss=0;hist.push(y.f);if(hist.length>7)hist.shift()}else if(++miss>4)hist=[];
  cur.ok=false;if(hist.length>=5){const m=med(hist);if(hist.filter(f=>Math.abs(1200*Math.log2(f/m))<25).length/hist.length>=.8){cur.f=sm&&Math.abs(1200*Math.log2(m/sm))<30?sm*Math.pow(m/sm,.4):m;sm=cur.f;cur.ok=true}}
- if(miss>8){cur.f=0;sm=0;lockI=-1}stable();render()}
-function stable(){if(!cur.ok){if(miss>8){act=null;pend=null;cnt=0}return}
+ if(miss>8){cur.f=0;sm=0;lockI=-1}stable();if(!frozen)render()}
+function stable(){if(curTab==='note')noteHist();if(!cur.ok){if(miss>8){act=null;pend=null;cnt=0}return}
  if(capt){capt.push(cur.f);if(capt.length>=8){st.cand=med(capt);capt=null;rMan()}}
  if(listen){const m=Math.round(69+12*Math.log2(cur.f/st.a4));if(m!==act){if(m===pend){if(++cnt>=6){act=m;addNote(m,1200*Math.log2(cur.f/mf(m)))}}else{pend=m;cnt=1}}}}
 async function startMic(){try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'x'};AC();await ac.resume();
@@ -62,13 +63,13 @@ const rMic=()=>{$('#mic').textContent=t(micOn?'mic1':'mic0');$('#mic').className
 function render(){const T=st.cur.s,f=cur.f,d=$('#disp');
  $('#qb').style.width=Math.min(100,lv*1500)+'%';$('#qb').className=cur.ok?'ok':'';
  if(!f){$('#note').textContent='–';$('#hz').textContent='– Hz';$('#hint').textContent=micOn?'':t('m_off');d.className='disp';$('#needle').style.left='50%';return}
- let tg;if(st.chrom){const m=Math.round(69+12*Math.log2(f/st.a4));tg={n:mn(m),f:mf(m)}}else if(st.sel>=0)tg=T[st.sel];else tg=lockI>=0&&T[lockI]?T[lockI]:T.reduce((a,b)=>Math.abs(Math.log(f/b.f))<Math.abs(Math.log(f/a.f))?b:a);
+ let tg;if(st.chrom||curTab==='note'){const m=Math.round(69+12*Math.log2(f/st.a4));tg={n:mn(m),f:mf(m)}}else if(st.sel>=0)tg=T[st.sel];else tg=lockI>=0&&T[lockI]?T[lockI]:T.reduce((a,b)=>Math.abs(Math.log(f/b.f))<Math.abs(Math.log(f/a.f))?b:a);
  const c=1200*Math.log2(f/tg.f),k=Math.abs(c)<=5?'g':c<0?'lo':'hi';d.className='disp '+k;
  $('#note').textContent=tg.n;$('#hz').textContent=f.toFixed(2)+' Hz → '+tg.f.toFixed(2)+' Hz';
- $('#hint').textContent=(c>0?'+':'')+c.toFixed(1)+' ¢  '+(k==='g'?'✓ настроено':k==='lo'?'↑ ниже, подтяните':'↓ выше, ослабьте');
+ $('#hint').textContent=(c>0?'+':'')+c.toFixed(1)+' ¢  '+(curTab==='note'?(k==='g'?'✓ чистая нота':c<0?'ниже ноты':'выше ноты'):(k==='g'?'✓ настроено':k==='lo'?'↑ ниже, подтяните':'↓ выше, ослабьте'));
  $('#needle').style.left=(50+Math.max(-50,Math.min(50,c)))+'%'}
 function rStr(){const T=st.cur.s;$('#strs').innerHTML=T.map((s,i)=>`<button class="s ${st.sel===i?'on':''}" data-i="${i}">${esc(s.n)}<small>${T.length-i} · ${s.f.toFixed(1)}</small></button>`).join('');
- $('#play').textContent=t(hold?'stop':'play');$('#chrom').className=st.chrom?'on':'';$('#a4l').textContent='A4 = '+st.a4+' Гц'}
+ $('#play').textContent=t(hold?'stop':'play');$('#chrom').className=st.chrom?'on':'';$('#a4l').textContent=$('#na4l').textContent='A4 = '+st.a4+' Гц'}
 $('#strs').onclick=e=>{const b=e.target.closest('.s');if(!b)return;const i=+b.dataset.i;st.sel=st.sel===i&&!hold?-1:i;if(hold)hold.o.frequency.value=st.cur.s[i].f;else if(st.sel>=0)tone(st.cur.s[i].f,1.2);rStr()};
 function setA4(v){if(!(v>=400&&v<=480))return;st.a4=Math.round(v*10)/10;fix(st.cur);st.tunings.forEach(fix);save();rStr();rSet()}
 $('#am').onclick=()=>setA4(st.a4-.5);$('#ap').onclick=()=>setA4(st.a4+.5);$('#a4').onchange=e=>setA4(+e.target.value);
@@ -123,7 +124,19 @@ $('#tsv').onclick=()=>{const n=$('#tn').value.trim()||st.cur.n;st.tunings.push(J
 $('#saved').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k,u=st.tunings[k];
  if(b.dataset.a==='ld')setT(JSON.parse(JSON.stringify(u)));else if(b.dataset.a==='rn'){const n=prompt('Новое название',u.n);if(n){u.n=n;save();rSet()}}else if(confirm('Удалить «'+u.n+'»?')){st.tunings.splice(k,1);save();rSet()}};
 $('#ln').onchange=e=>{st.launch=e.target.value;save()};
-function tab(n){curTab=n;$$('.pan').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));if(n==='manual')rMan()}
+function tab(n){curTab=n;frozen=false;if(hold&&n==='note'){hold.stop();hold=null;rStr()}$('#strs').style.display=n==='note'?'none':'';$('#play').style.display=$('#all').style.display=n==='note'?'none':'';rNote();$$('.pan').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));if(n==='manual')rMan()}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');b&&tab(b.dataset.t)};
+function noteHist(){if(!cur.ok){if(miss>8){nAct=null;nPend=null;nCnt=0}return}const m=Math.round(69+12*Math.log2(cur.f/st.a4));
+ if(m!==nAct){if(m===nPend){if(++nCnt>=6){nAct=m;nh.unshift({m,f:cur.f,c:Math.round(1200*Math.log2(cur.f/mf(m)))});nh.length=Math.min(nh.length,8);rNote()}}else{nPend=m;nCnt=1}}}
+function rNote(){$('#nfz').textContent=t(frozen?'nrs':'nfz');$('#nfz').className=frozen?'on':'';$('#nhist').innerHTML=nh.map(x=>`<button data-f="${x.f}">${mn(x.m)}<small> ${x.f.toFixed(1)} Гц · ${x.c>0?'+':''}${x.c}¢</small></button>`).join(' ')}
+$('#nfz').onclick=()=>{frozen=!frozen;fzF=cur.f;if(!frozen)render();rNote()};
+$('#nply').onclick=()=>{const f=frozen&&fzF?fzF:cur.f;if(!f)return toast('Сначала сыграйте звук');tone(mf(Math.round(69+12*Math.log2(f/st.a4))),1.5)};
+$('#nclr').onclick=()=>{nh=[];rNote()};
+$('#nhist').onclick=e=>{const b=e.target.closest('button');b&&tone(+b.dataset.f,1.2)};
+$('#nam').onclick=()=>setA4(st.a4-.5);$('#nap').onclick=()=>setA4(st.a4+.5);
+$('#ver').textContent='Версия '+VER;
 rMic();rStr();rSet();render();tab(st.launch);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let upd=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||upd)return;upd=true;if(!micOn)location.reload();else toast('Доступна новая версия — применится при выключении микрофона');
+  const w=setInterval(()=>{if(!micOn){clearInterval(w);location.reload()}},2000)});
+ navigator.serviceWorker.register('sw.js').then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{})}

@@ -14,7 +14,7 @@ button:active{filter:brightness(1.4)}button.on{border-color:var(--g);color:var(-
 #msg{color:var(--mu);font-size:13px;min-height:18px;margin-top:6px}
 #strs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:10px 0}.s{padding:8px 2px;text-align:center;font-weight:700}.s small{display:block;color:var(--mu);font-weight:400;font-size:11px}
 .row{display:flex;gap:8px;align-items:center;margin:8px 0}.row>*{flex:1}.row input[type=range]{padding:0}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0}nav button{padding:10px 2px;font-size:14px}
 .pan{display:none;background:var(--card);border-radius:14px;padding:12px}.pan.on{display:block}.pan button,.pan input,.pan select{background:#0e1116}
 .pan h4{margin:10px 0 6px}small,.why{color:var(--mu)}.card{border:1px solid #2a3240;border-radius:12px;padding:10px;margin:8px 0}.card b{font-size:17px}.chip{display:inline-block;padding:4px 10px;margin:2px;border-radius:14px;background:#0e1116}
 </style></head><body>
@@ -22,13 +22,19 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
 <section class="disp" id="disp"><div id="note">–</div><div id="hz">– Hz</div><div id="hint"></div><div class="gauge"><b class="mid"></b><i id="needle"></i></div><div class="q"><span id="qb"></span></div><div id="msg"></div></section>
 <div id="strs"></div>
 <div class="row"><button id="play"></button><button id="all" data-i="all"></button><input id="vol" type="range" min="0" max="1" step=".05" value=".4"></div>
-<nav id="tabs"><button data-t="tuner" data-i="tn"></button><button data-t="smart" data-i="sm"></button><button data-t="manual" data-i="mn"></button><button data-t="set" data-i="se"></button></nav>
+<nav id="tabs"><button data-t="tuner" data-i="tn"></button><button data-t="note" data-i="nt"></button><button data-t="smart" data-i="sm"></button><button data-t="manual" data-i="mn"></button><button data-t="set" data-i="se"></button></nav>
 
 <section class="pan" id="p-tuner">
 <div class="row"><button id="chrom" data-i="chrom"></button></div>
 <div class="row"><button id="am">−</button><span id="a4l" style="text-align:center"></span><button id="ap">+</button></div>
 <div class="row"><button id="rstd" data-i="rstd"></button></div>
 <small data-i="tnh"></small></section>
+
+<section class="pan" id="p-note">
+<div class="row"><button id="nfz"></button><button id="nply" data-i="nply"></button></div>
+<div class="row"><button id="nam">−</button><span id="na4l" style="text-align:center"></span><button id="nap">+</button></div>
+<small data-i="nth"></small><div id="nhist"></div>
+<div class="row"><button id="nclr" data-i="nclr"></button></div></section>
 
 <section class="pan" id="p-smart">
 <div class="row"><button id="sl"></button><button id="sr" data-i="reset"></button></div>
@@ -47,6 +53,6 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
 <h4>A4, Гц</h4><input id="a4" type="number" step=".1" min="400" max="480" style="width:100%">
 <h4 data-i="strn"></h4><div id="sedit"></div>
 <h4 data-i="sv"></h4><div class="row"><input id="tn" placeholder="Название"><button id="tsv" data-i="sv"></button></div><div id="saved"></div>
-<h4 data-i="ln"></h4><select id="ln" style="width:100%"><option value="tuner">Тюнер</option><option value="smart">Подбор</option><option value="manual">Опорная</option></select></section>
+<h4 data-i="ln"></h4><select id="ln" style="width:100%"><option value="tuner">Тюнер</option><option value="note">Нота</option><option value="smart">Подбор</option><option value="manual">Опорная</option></select><p><small id="ver"></small></p></section>
 
 <script src="app.js"></script></body></html>

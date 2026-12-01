@@ -1,58 +1,72 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0e1116"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><title>Универсальный тюнер</title>
 <style>
-:root{--bg:#0e1116;--card:#171c24;--tx:#e8ecf1;--mu:#8a94a3;--g:#4ade80;--lo:#60a5fa;--hi:#fb923c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif;max-width:480px;margin:auto;padding:env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 12px)}
-header{display:flex;justify-content:space-between;align-items:center;padding:10px 0}
-button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid #2a3240;border-radius:12px;padding:12px;min-height:46px}
-button:active{filter:brightness(1.4)}button.on{border-color:var(--g);color:var(--g)}
-.disp{text-align:center;padding:8px 0}#note{font-size:88px;font-weight:700;line-height:1}#hz{color:var(--mu)}#hint{min-height:24px;margin:6px 0;font-weight:600}
+:root{--bg:#0e1116;--card:#171c24;--line:#242c3a;--tx:#e8ecf1;--mu:#8a94a3;--g:#4ade80;--lo:#60a5fa;--hi:#fb923c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:auto;max-width:480px;background:var(--bg);color:var(--tx);font:16px/1.35 system-ui,sans-serif;padding:env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 96px);touch-action:pan-y}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 0 4px}.brand{display:flex;align-items:center;gap:10px;font-size:16px;white-space:nowrap;min-width:0}.brand .ic{color:var(--g);width:24px;height:24px}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:48px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s,background .15s,border-color .15s}button:active{transform:scale(.97);background:#1f2633}
+button.on{border-color:var(--g);color:var(--g)}
+#mic{min-height:40px;padding:6px 14px;border-radius:20px;color:var(--mu)}#mic.on{color:var(--g);background:rgba(74,222,128,.1)}
+.disp{text-align:center;padding:14px 0 4px}#note{font-size:88px;font-weight:700;line-height:1;letter-spacing:-2px}.idle #note{color:#2a3342;font-weight:300;font-size:72px;line-height:88px}#hz{color:var(--mu);margin-top:4px}#hint{min-height:24px;margin:8px 0;font-weight:600}
 .g #hint,.g #note{color:var(--g)}.lo #hint{color:var(--lo)}.hi #hint{color:var(--hi)}
-.gauge{position:relative;height:36px;background:var(--card);border-radius:18px;margin:8px 0}.gauge .mid{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#3a4556}
-#needle{position:absolute;top:4px;bottom:4px;width:8px;margin-left:-4px;border-radius:4px;background:var(--mu);left:50%;transition:left .15s}
+.gauge{position:relative;height:36px;background:var(--card);border:1px solid var(--line);border-radius:18px;margin:8px 0}.gauge .mid{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#3a4556}
+#needle{position:absolute;top:4px;bottom:4px;width:8px;margin-left:-4px;border-radius:4px;background:var(--mu);left:50%;transition:left .15s,background .15s}
 .g #needle{background:var(--g)}.lo #needle{background:var(--lo)}.hi #needle{background:var(--hi)}
-.q{height:4px;background:var(--card);border-radius:2px}#qb{display:block;height:4px;border-radius:2px;background:var(--mu);width:0}#qb.ok{background:var(--g)}
-#msg{color:var(--mu);font-size:13px;min-height:18px;margin-top:6px}
-#strs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:10px 0}.s{padding:8px 2px;text-align:center;font-weight:700}.s small{display:block;color:var(--mu);font-weight:400;font-size:11px}
-.row{display:flex;gap:8px;align-items:center;margin:8px 0}.row>*{flex:1}.row input[type=range]{padding:0}
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0}nav button{padding:10px 2px;font-size:14px}
-.pan{display:none;background:var(--card);border-radius:14px;padding:12px}.pan.on{display:block}.pan button,.pan input,.pan select{background:#0e1116}
-.pan h4{margin:10px 0 6px}small,.why{color:var(--mu)}.card{border:1px solid #2a3240;border-radius:12px;padding:10px;margin:8px 0}.card b{font-size:17px}.chip{display:inline-block;padding:4px 10px;margin:2px;border-radius:14px;background:#0e1116}
+.q{height:3px;background:var(--card);border-radius:2px}#qb{display:block;height:3px;border-radius:2px;background:var(--mu);width:0}#qb.ok{background:var(--g)}
+#msg{color:var(--mu);font-size:13px;min-height:18px;margin-top:8px}
+#strs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:12px 0}.s{flex-direction:column;gap:0;padding:8px 2px;font-weight:700;min-height:56px}.s small{display:block;color:var(--mu);font-weight:400;font-size:11px}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}.row>*{flex:1;min-width:0}input,select{min-width:0;max-width:100%}.row>.sq{flex:0 0 52px;padding:0}
+.vol{display:flex;align-items:center;gap:12px;color:var(--mu);margin:4px 2px 0}.vol input{flex:1;width:100%;padding:0;min-height:32px;background:none;border:0;accent-color:var(--g)}
+#tabs{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);background:rgba(14,17,22,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:5}
+#tabs button{flex-direction:column;gap:3px;background:none;border:0;color:var(--mu);font-size:11px;padding:6px 0;min-height:54px}#tabs button.on{color:var(--g)}#tabs button.on .ic{stroke-width:2.2}
+.pan{display:none;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}.pan.on{display:block;animation:fade .22s ease}.pan.fromR{animation-name:inR}.pan.fromL{animation-name:inL}
+@keyframes fade{from{opacity:0}}@keyframes inR{from{opacity:0;transform:translateX(28px)}}@keyframes inL{from{opacity:0;transform:translateX(-28px)}}
+@media(prefers-reduced-motion:reduce){.pan.on{animation:none}*{transition:none!important}}
+.pan button,.pan input,.pan select{background:var(--bg)}.pan .pri{background:var(--g);border-color:var(--g);color:#052e16;font-weight:700}.pan .pri:active{background:#3bc56f}
+.pan h4{margin:16px 0 8px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mu);font-weight:600}.pan h4:first-child{margin-top:0}
+small,.why{color:var(--mu)}.why{font-size:14px}.warn{color:var(--hi)}.step span{text-align:center;font-weight:600}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:var(--bg)}.card b{font-size:18px}.card .row{margin-bottom:0}
+.chip,#cands button,#nhist button{margin:3px 3px 3px 0;min-height:38px;padding:6px 12px;border-radius:19px;font-size:15px}.chip{display:inline-block;background:var(--bg);border:1px solid var(--line)}
 </style></head><body>
-<header><b data-i="title"></b><button id="mic"></button></header>
-<section class="disp" id="disp"><div id="note">–</div><div id="hz">– Hz</div><div id="hint"></div><div class="gauge"><b class="mid"></b><i id="needle"></i></div><div class="q"><span id="qb"></span></div><div id="msg"></div></section>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-7"/></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h1M7 8v8M11 4v16M15 7v10M19 10v4M22 12h-1"/></symbol><symbol id="i-seq" viewBox="0 0 24 24"><path d="M5 20v-5M10 20v-9M15 20v-13M20 20V4"/></symbol><symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v6h6"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol></svg>
+<header><div class="brand"><svg class="ic"><use href="#i-gauge"/></svg><b data-i="title"></b></div><button id="mic"></button></header>
+<section class="disp idle" id="disp"><div id="note">–</div><div id="hz">– Hz</div><div id="hint"></div><div class="gauge"><b class="mid"></b><i id="needle"></i></div><div class="q"><span id="qb"></span></div><div id="msg"></div></section>
 <div id="strs"></div>
-<div class="row"><button id="play"></button><button id="all" data-i="all"></button><input id="vol" type="range" min="0" max="1" step=".05" value=".4"></div>
-<nav id="tabs"><button data-t="tuner" data-i="tn"></button><button data-t="note" data-i="nt"></button><button data-t="smart" data-i="sm"></button><button data-t="manual" data-i="mn"></button><button data-t="set" data-i="se"></button></nav>
+<div class="row" id="trow"><button id="play"></button><button id="all"><svg class="ic"><use href="#i-seq"/></svg><span data-i="all"></span></button></div>
+<label class="vol"><svg class="ic"><use href="#i-vol"/></svg><input id="vol" type="range" min="0" max="1" step=".05" value=".4"></label>
 
 <section class="pan" id="p-tuner">
-<div class="row"><button id="chrom" data-i="chrom"></button></div>
-<div class="row"><button id="am">−</button><span id="a4l" style="text-align:center"></span><button id="ap">+</button></div>
-<div class="row"><button id="rstd" data-i="rstd"></button></div>
+<button id="chrom"><svg class="ic"><use href="#i-note"/></svg><span data-i="chrom"></span></button>
+<div class="row step"><button id="am" class="sq" aria-label="−"><svg class="ic"><use href="#i-minus"/></svg></button><span id="a4l"></span><button id="ap" class="sq" aria-label="+"><svg class="ic"><use href="#i-plus"/></svg></button></div>
+<div class="row"><button id="rstd"><svg class="ic"><use href="#i-reset"/></svg><span data-i="rstd"></span></button></div>
 <small data-i="tnh"></small></section>
 
 <section class="pan" id="p-note">
-<div class="row"><button id="nfz"></button><button id="nply" data-i="nply"></button></div>
-<div class="row"><button id="nam">−</button><span id="na4l" style="text-align:center"></span><button id="nap">+</button></div>
-<small data-i="nth"></small><div id="nhist"></div>
-<div class="row"><button id="nclr" data-i="nclr"></button></div></section>
+<div class="row"><button id="nfz"></button><button id="nply"><svg class="ic"><use href="#i-play"/></svg><span data-i="nply"></span></button></div>
+<div class="row step"><button id="nam" class="sq" aria-label="−"><svg class="ic"><use href="#i-minus"/></svg></button><span id="na4l"></span><button id="nap" class="sq" aria-label="+"><svg class="ic"><use href="#i-plus"/></svg></button></div>
+<h4 data-i="nlast"></h4><div id="nhist"></div><small data-i="nth"></small>
+<div class="row"><button id="nclr"><svg class="ic"><use href="#i-trash"/></svg><span data-i="nclr"></span></button></div></section>
 
 <section class="pan" id="p-smart">
-<div class="row"><button id="sl"></button><button id="sr" data-i="reset"></button></div>
+<div class="row"><button id="sl" class="pri"></button><button id="sr"><svg class="ic"><use href="#i-reset"/></svg><span data-i="reset"></span></button></div>
 <small data-i="smh"></small><div id="chips"></div><div id="dev"></div><div id="cands"></div><div id="cards"></div></section>
 
 <section class="pan" id="p-manual">
 <small data-i="mnh"></small>
-<div class="row"><button id="cap" data-i="cap"></button></div>
-<div id="mst"></div>
+<div class="row"><button id="cap" class="pri"><svg class="ic"><use href="#i-wave"/></svg><span data-i="cap"></span></button></div>
+<div id="mst" class="why"></div>
 <h4 data-i="ivs"></h4>
-<select id="ivt"><option value="5,5,5,4,5">Стандарт (E-A-D-G-B-E)</option><option value="5,5,5,5,5">Квартовый</option><option value="7,7,7,7,7">Квинтовый</option><option value="">Свой</option></select>
+<select id="ivt" style="width:100%"><option value="5,5,5,4,5">Стандарт (E-A-D-G-B-E)</option><option value="5,5,5,5,5">Квартовый</option><option value="7,7,7,7,7">Квинтовый</option><option value="">Свой</option></select>
 <div class="row" id="ivs"></div>
-<div class="row"><button id="mok" data-i="ok"></button></div></section>
+<div class="row"><button id="mok" class="pri"><svg class="ic"><use href="#i-check"/></svg><span data-i="ok"></span></button></div></section>
 
 <section class="pan" id="p-set">
 <h4>A4, Гц</h4><input id="a4" type="number" step=".1" min="400" max="480" style="width:100%">
 <h4 data-i="strn"></h4><div id="sedit"></div>
-<h4 data-i="sv"></h4><div class="row"><input id="tn" placeholder="Название"><button id="tsv" data-i="sv"></button></div><div id="saved"></div>
+<h4 data-i="sv"></h4><div class="row"><input id="tn" placeholder="Название"><button id="tsv"><svg class="ic"><use href="#i-save"/></svg><span data-i="sv2"></span></button></div><div id="saved"></div>
 <h4 data-i="ln"></h4><select id="ln" style="width:100%"><option value="tuner">Тюнер</option><option value="note">Нота</option><option value="smart">Подбор</option><option value="manual">Опорная</option></select><p><small id="ver"></small></p></section>
 
+<nav id="tabs"><button data-t="tuner"><svg class="ic"><use href="#i-gauge"/></svg><span data-i="tn"></span></button><button data-t="note"><svg class="ic"><use href="#i-note"/></svg><span data-i="nt"></span></button><button data-t="smart"><svg class="ic"><use href="#i-spark"/></svg><span data-i="sm"></span></button><button data-t="manual"><svg class="ic"><use href="#i-target"/></svg><span data-i="mn"></span></button><button data-t="set"><svg class="ic"><use href="#i-gear"/></svg><span data-i="se"></span></button></nav>
 <script src="app.js"></script></body></html>

@@ -5,7 +5,7 @@ const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],S0=[40,45,50,55,
 const L={ru:{title:'Универсальный тюнер',all:'Все струны',tn:'Тюнер',nt:'Нота',sm:'Подбор',mn:'Опорная',se:'Настройки',nfz:'Зафиксировать',nrs:'Продолжить',nply:'Сыграть ноту',nlast:'Последние ноты',sv2:'Сохранить',nclr:'Очистить историю',nth:'Играйте любой звук — приложение покажет ближайшую ноту, частоту и отклонение в центах. Последние ноты сохраняются ниже, тап по ноте — прослушать.',chrom:'Хроматический режим',rstd:'Стандартный строй',reset:'Сбросить',cap:'Определить частоту',ok:'Применить',ivs:'Интервалы (полутоны)',strn:'Струны (имя, Гц)',sv:'Сохранить строй',ln:'Режим при запуске',
 tnh:'Тапните струну — она станет целью и прозвучит. Без выбора цель определяется автоматически.',smh:'Включите микрофон и сыграйте по одной ноте на другом инструменте. Нужно минимум 4–5 разных нот.',mnh:'Выберите в ряду струн опорную, сыграйте её ноту на другом инструменте, нажмите «Определить».',
 play:'Звук',stop:'Стоп',mic0:'Микрофон',mic1:'Слушаю',m_denied:'Доступ к микрофону запрещён. Разрешите его в настройках сайта.',m_none:'Микрофон не найден.',m_err:'Ошибка аудио: нужен HTTPS/localhost и поддержка браузера.',m_on:'Играйте ноту…',m_off:'Включите микрофон'}};
-const VER='1.3',lang='ru',t=k=>L[lang][k]||k;$$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+const VER='1.4',lang='ru',t=k=>L[lang][k]||k;$$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
 // ---------- состояние ----------
 let D={};try{D=JSON.parse(localStorage.getItem('gt')||'{}')||{}}catch(e){D={}}
 const okT=u=>u&&typeof u.n==='string'&&Array.isArray(u.s)&&u.s.length>0&&u.s.length<=12&&u.s.every(s=>s&&typeof s.n==='string'&&Number.isFinite(s.f)&&s.f>20&&s.f<2000&&(s.m==null||Number.isFinite(s.m)));
@@ -131,7 +131,7 @@ $('#saved').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=
  if(b.dataset.a==='ld')setT(JSON.parse(JSON.stringify(u)));else if(b.dataset.a==='rn'){const n=prompt('Новое название',u.n);if(n){u.n=n;save();rSet()}}else if(confirm('Удалить «'+u.n+'»?')){st.tunings.splice(k,1);save();rSet()}};
 $('#ln').onchange=e=>{st.launch=e.target.value;save()};
 const TABS=['tuner','note','smart','manual','set'];
-function tab(n){const di=TABS.indexOf(n)-TABS.indexOf(curTab);curTab=n;frozen=false;if(hold&&n==='note'){hold.stop();hold=null;rStr()}$('#strs').style.display=n==='note'?'none':'';$('#trow').style.display=n==='note'?'none':'';rNote();$$('.pan').forEach(p=>{const on=p.id==='p-'+n;p.classList.toggle('on',on);p.classList.toggle('fromR',on&&di>0);p.classList.toggle('fromL',on&&di<0)});$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));if(n==='manual')rMan()}
+function tab(n){const di=TABS.indexOf(n)-TABS.indexOf(curTab);curTab=n;if(di)scrollTo(0,0);frozen=false;if(hold&&n==='note'){hold.stop();hold=null;rStr()}$('#strs').style.display=n==='note'?'none':'';$('#trow').style.display=n==='note'?'none':'';rNote();$$('.pan').forEach(p=>{const on=p.id==='p-'+n;p.classList.toggle('on',on);p.classList.toggle('fromR',on&&di>0);p.classList.toggle('fromL',on&&di<0)});$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));if(n==='manual')rMan()}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');b&&tab(b.dataset.t)};
 function noteHist(){if(!cur.ok){if(miss>8){nAct=null;nPend=null;nCnt=0}return}const m=Math.round(69+12*Math.log2(cur.f/st.a4));
  if(m!==nAct){if(m===nPend){if(++nCnt>=6){nAct=m;nh.unshift({m,f:cur.f,c:Math.round(1200*Math.log2(cur.f/mf(m)))});nh.length=Math.min(nh.length,8);rNote()}}else{nPend=m;nCnt=1}}}
@@ -142,11 +142,12 @@ $('#nclr').onclick=()=>{nh=[];rNote()};
 $('#nhist').onclick=e=>{const b=e.target.closest('button');b&&tone(+b.dataset.f,1.2)};
 $('#nam').onclick=()=>setA4(st.a4-.5);$('#nap').onclick=()=>setA4(st.a4+.5);
 $('#ver').textContent='Версия '+VER;
-// свайп влево/вправо — переключение режимов (не срабатывает на ползунках, полях и шкале)
-let swX=0,swY=0,swOk=false;
-addEventListener('touchstart',e=>{const p=e.touches[0];swX=p.clientX;swY=p.clientY;const el=e.target.nodeType===1?e.target:e.target.parentElement;swOk=e.touches.length===1&&!(el&&el.closest('input,select,textarea,.gauge'))},{passive:true});
-addEventListener('touchend',e=>{if(!swOk)return;swOk=false;const p=e.changedTouches[0],dx=p.clientX-swX,dy=p.clientY-swY;
- if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6){const i=TABS.indexOf(curTab)+(dx<0?1:-1);if(i>=0&&i<TABS.length)tab(TABS[i])}},{passive:true});
+// свайп влево/вправо — переключение режимов (не срабатывает, если палец начал движение на ползунке громкости)
+let swX=0,swY=0,swT=0,swOk=false;
+addEventListener('touchstart',e=>{const p=e.touches[0];swX=p.clientX;swY=p.clientY;swT=Date.now();const el=e.target.nodeType===1?e.target:e.target.parentElement;swOk=e.touches.length===1&&!(el&&el.closest('input[type=range]'))},{passive:true});
+addEventListener('touchcancel',()=>{swOk=false},{passive:true});
+addEventListener('touchend',e=>{if(!swOk)return;swOk=false;const p=e.changedTouches[0],dx=p.clientX-swX,ax=Math.abs(dx),ay=Math.abs(p.clientY-swY);
+ if((ax>56||(ax>40&&Date.now()-swT<250))&&ax>ay*1.1){const i=TABS.indexOf(curTab)+(dx<0?1:-1);if(i>=0&&i<TABS.length)tab(TABS[i])}},{passive:true});
 rMic();rStr();rSet();render();tab(st.launch);
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let upd=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||upd)return;upd=true;if(!micOn)location.reload();else toast('Доступна новая версия — применится при выключении микрофона');

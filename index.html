@@ -60,15 +60,15 @@ small,.why{color:var(--mu)}.why{font-size:14px}.warn{color:var(--hi)}.step span{
 <div class="row"><button id="cap" class="pri"><svg class="ic"><use href="#i-wave"/></svg><span data-i="cap"></span></button></div>
 <div id="mst" class="why"></div>
 <h4 data-i="ivs"></h4>
-<select id="ivt" style="width:100%"><option value="5,5,5,4,5">Стандарт (E-A-D-G-B-E)</option><option value="5,5,5,5,5">Квартовый</option><option value="7,7,7,7,7">Квинтовый</option><option value="">Свой</option></select>
+<select id="ivt" style="width:100%"><option value="5,5,5,4,5" data-i="ivp_std"></option><option value="5,5,5,5,5" data-i="ivp_4"></option><option value="7,7,7,7,7" data-i="ivp_5"></option><option value="" data-i="ivp_c"></option></select>
 <div class="row" id="ivs"></div>
 <div class="row"><button id="mok" class="pri"><svg class="ic"><use href="#i-check"/></svg><span data-i="ok"></span></button></div></section>
 
 <section class="pan" id="p-set">
-<h4>A4, Гц</h4><input id="a4" type="number" step=".1" min="400" max="480" style="width:100%">
+<h4 data-i="a4h"></h4><input id="a4" type="number" step=".1" min="400" max="480" style="width:100%">
 <h4 data-i="strn"></h4><div id="sedit"></div>
-<h4 data-i="sv"></h4><div class="row"><input id="tn" placeholder="Название"><button id="tsv"><svg class="ic"><use href="#i-save"/></svg><span data-i="sv2"></span></button></div><div id="saved"></div>
-<h4 data-i="ln"></h4><select id="ln" style="width:100%"><option value="tuner">Тюнер</option><option value="note">Нота</option><option value="smart">Подбор</option><option value="manual">Опорная</option></select><p><small id="ver"></small></p></section>
+<h4 data-i="sv"></h4><div class="row"><input id="tn" data-ph="tnph"><button id="tsv"><svg class="ic"><use href="#i-save"/></svg><span data-i="sv2"></span></button></div><div id="saved"></div>
+<h4 data-i="ln"></h4><select id="ln" style="width:100%"><option value="tuner" data-i="tn"></option><option value="note" data-i="nt"></option><option value="smart" data-i="sm"></option><option value="manual" data-i="mn"></option></select><h4 data-i="lng"></h4><select id="lng" style="width:100%"><option value="ru">Русский</option><option value="uk">Українська</option><option value="en">English</option></select><p><small id="ver"></small></p></section>
 
 </div>
 <nav id="tabs"><button data-t="tuner"><svg class="ic"><use href="#i-gauge"/></svg><span data-i="tn"></span></button><button data-t="note"><svg class="ic"><use href="#i-note"/></svg><span data-i="nt"></span></button><button data-t="smart"><svg class="ic"><use href="#i-spark"/></svg><span data-i="sm"></span></button><button data-t="manual"><svg class="ic"><use href="#i-target"/></svg><span data-i="mn"></span></button><button data-t="set"><svg class="ic"><use href="#i-gear"/></svg><span data-i="se"></span></button></nav>
